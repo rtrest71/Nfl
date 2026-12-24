@@ -3,6 +3,11 @@ import { emptyArchive, redact, validate } from '../shared/model.js';
 
 const Ctx = createContext(null);
 export const useArchive = () => useContext(Ctx);
+/** Set only in the single-file copy made by `npm run snapshot`: the data travels inside the page and nothing can be edited. */
+const embedded = document.getElementById('snapshot');
+export const snapshot = embedded && JSON.parse(embedded.textContent);
+// Storage can be refused when a page is opened from a file or a preview.
+const remember = { get: () => { try { return localStorage.getItem('hideLiving') === '1'; } catch { return false; } }, set: v => { try { localStorage.setItem('hideLiving', v ? '1' : '0'); } catch { /* not remembered */ } } };
 const headers = { 'x-family-archive': '1' };
 export async function api(path, options = {}) {
   let r;
@@ -15,14 +20,14 @@ export async function api(path, options = {}) {
 export const post = (path, data) => api(path, { method: 'POST', body: JSON.stringify(data) });
 
 export function Provider({ children }) {
-  const [state, setState] = useState({ archive: emptyArchive(), rev: null, files: [] });
+  const [state, setState] = useState(snapshot ? { archive: snapshot, rev: 'snapshot', files: [] } : { archive: emptyArchive(), rev: null, files: [] });
   const [error, setError] = useState('');
-  const [hidden, setHidden] = useState(() => localStorage.getItem('hideLiving') === '1');
+  const [hidden, setHidden] = useState(remember.get);
   const latest = useRef(state); latest.current = state;
   const reload = useCallback(async () => {
     try { setState(await api('/api/archive')); setError(''); } catch (e) { setError(e.message); }
   }, []);
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => { if (!snapshot) reload(); }, [reload]);
   /** Applies `change` to a copy, checks it against the rules, then saves. Returns a list of problems (empty = saved). */
   const mutate = useCallback(async change => {
     const draft = structuredClone(latest.current.archive);
@@ -38,6 +43,6 @@ export function Provider({ children }) {
     } catch (e) { return [e.message]; }
   }, [reload]);
   const archive = useMemo(() => hidden ? redact(state.archive) : state.archive, [state.archive, hidden]);
-  const toggleHidden = () => { localStorage.setItem('hideLiving', hidden ? '0' : '1'); setHidden(!hidden); };
-  return <Ctx.Provider value={{ archive, files: state.files, ready: state.rev !== null, error, mutate, reload, hidden, toggleHidden }}>{children}</Ctx.Provider>;
+  const toggleHidden = () => { remember.set(!hidden); setHidden(!hidden); };
+  return <Ctx.Provider value={{ archive, files: state.files, ready: state.rev !== null, error, mutate, reload, hidden: hidden || !!snapshot, hidingLiving: hidden, toggleHidden }}>{children}</Ctx.Provider>;
 }

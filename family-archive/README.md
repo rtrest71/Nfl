@@ -39,6 +39,10 @@ To restore a backup, stop the app and copy the file you want over `data/archive.
 - **Handwriting and translation:** need [Ollama](https://ollama.com) running locally with a vision model. Cloud models are not offered. Without it, type or paste the text.
 - Machine text stays marked unreviewed until a person checks it against the image.
 
+## A copy to look at
+
+`npm run snapshot` writes `data/family-archive.html`: the whole archive in one read-only file that opens with a double-click. It contains the family's data, living people included, so treat it like `archive.json`. Scans are not included.
+
 ## Privacy
 
 The server listens on this computer only, and the page is blocked from contacting any other site. Links to outside records open only when you click them. **Hide living people** is for showing the screen to others; it does not encrypt anything.

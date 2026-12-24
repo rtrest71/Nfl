@@ -38,6 +38,7 @@ test('tree slots, open work and privacy', () => {
   assert.ok(!JSON.stringify(r).includes('Test a') && !JSON.stringify(r).includes('2000'));
   assert.equal(dateKey('12 Mar 1890').sort, 18900312);
   assert.equal(dateKey('abt 1890').year, 1890);
+  assert.equal(dateKey('1920s').year, 1920);
   assert.equal(dateKey('unknown'), null);
   assert.equal(lifespan(a, 'a'), 'b. 2000');
   a.facts[0].date = 'Sep, 1940 or 1944';

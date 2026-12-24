@@ -135,7 +135,7 @@ export function dateKey(text) {
   const s = String(text || '').toLowerCase();
   const iso = s.match(/\b(\d{4})-(\d{2})(?:-(\d{2}))?\b/);
   if (iso) return { year: +iso[1], sort: +iso[1] * 10000 + +iso[2] * 100 + +(iso[3] || 0) };
-  const y = s.match(/\b(1\d{3}|20\d{2})\b/);
+  const y = s.match(/\b(1\d{3}|20\d{2})s?\b/);
   if (!y) return null;
   const m = MONTHS.findIndex(k => new RegExp(`\\b${k}[a-z]*\\b`).test(s)) + 1;
   const d = m ? +(s.replace(y[0], '').match(/\b(\d{1,2})\b/)?.[1] || 0) : 0;

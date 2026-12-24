@@ -29,7 +29,7 @@ const Empty = ({ children }) => <p className="empty">{children}</p>;
 const Event = ({ f, go, who }) => { const { archive } = useArchive(); return <li><div className="when">{f.date || 'No date'}</div><div><strong>{f.type}</strong>{f.detail && `: ${f.detail}`}{f.placeId && `, ${placeName(archive, f.placeId)}`} <Grade x={f} />{who && <div><People ids={f.personIds} go={go} /></div>}<div className="muted">{f.reason}</div><Sources ids={f.sourceIds} go={go} /></div><Edit kind="facts" record={f} /></li>; };
 
 export function PeopleList({ go }) {
-  const { archive, mutate, reload } = useArchive();
+  const { archive, mutate, reload, hidden } = useArchive();
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState([]);
   const [done, setDone] = useState('');
@@ -43,7 +43,7 @@ export function PeopleList({ go }) {
       setMsg(p); if (!p.length) setDone(`${n} people added, all marked Unresolved. Anyone already in your archive may now appear twice.`);
     } catch (err) { setMsg([err.message]); }
   };
-  return <section><Head title="People" text={`${archive.people.length} recorded`}><Edit kind="people" className="primary">Add person</Edit><label className="button">Import GEDCOM<input type="file" accept=".ged,.gedcom" className="sr" onChange={load} /></label></Head>
+  return <section><Head title="People" text={`${archive.people.length} recorded`}><Edit kind="people" className="primary">Add person</Edit>{!hidden && <label className="button">Import GEDCOM<input type="file" accept=".ged,.gedcom" className="sr" onChange={load} /></label>}</Head>
     <Problems list={msg} />{done && <p role="status">{done}</p>}
     <input aria-label="Search people" placeholder="Search names" value={q} onChange={e => setQ(e.target.value)} />
     {list.length ? <ul className="rows">{list.map(p => <li key={p.id}><a href={`#/person/${p.id}`}><strong>{p.name}</strong></a><span className="muted">{lifespan(archive, p.id)}{p.living ? ' · living' : ''}</span></li>)}</ul> : <Empty>No one matches.</Empty>}</section>;
@@ -115,9 +115,20 @@ export function Places({ go }) {
   const by = k => select(ref.current).call(z.current.scaleBy, k);
   const count = id => archive.facts.filter(f => f.placeId === id).length;
   const chosen = byId(archive.places, sel);
+  // Put each label where it touches no dot or earlier label; if nothing fits, leave it to zooming or selecting.
+  const dots = pins.map(({ p, xy }) => { const [x, y] = t.apply(xy); return { p, x, y }; }), taken = dots.map(d => [d.x - 7, d.y - 7, d.x + 7, d.y + 7]);
+  const labels = new Map([...dots].sort((a, b) => (b.p.id === sel) - (a.p.id === sel)).map(({ p, x, y }) => {
+    const w = p.name.split(',')[0].length * 7.6;
+    const spot = [[11, 4, 'start'], [-11, 4, 'end'], [0, -12, 'middle'], [0, 21, 'middle']].find(([dx, dy, anchor]) => {
+      const x0 = x + dx - (anchor === 'end' ? w : anchor === 'middle' ? w / 2 : 0), box = [x0, y + dy - 11, x0 + w, y + dy + 3];
+      if (taken.some(o => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) return false;
+      taken.push(box); return true;
+    });
+    return [p.id, spot];
+  }));
   return <section><Head title="Places" text="The map is stored on this computer, so no location is sent anywhere. Borders are modern."><button aria-label="Zoom in" onClick={() => by(2)}>+</button><button aria-label="Zoom out" onClick={() => by(0.5)}>−</button><button onClick={fit}>Fit places</button><Edit kind="places" className="primary">Add place</Edit></Head>
     <svg ref={ref} className="map" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Map of family places"><g transform={t}>{shapes.map((s, i) => <path key={i} d={s.d} vectorEffect="non-scaling-stroke"><title>{s.name}</title></path>)}</g>
-      {pins.map(({ p, xy }) => { const [x, y] = t.apply(xy); return <g key={p.id} className={`pin ${sel === p.id ? 'on' : ''}`} transform={`translate(${x} ${y})`} role="button" tabIndex={0} aria-label={`${p.name}, ${count(p.id)} events`} onClick={() => setSel(p.id)} onKeyDown={e => e.key === 'Enter' && setSel(p.id)}><circle r="16" className="hit" /><circle r="6" /><text x="11" y="4">{p.name.split(',')[0]}</text></g>; })}</svg>
+      {dots.map(({ p, x, y }) => { const spot = labels.get(p.id); return <g key={p.id} className={`pin ${sel === p.id ? 'on' : ''}`} transform={`translate(${x} ${y})`} role="button" tabIndex={0} aria-label={`${p.name}, ${count(p.id)} events`} onClick={() => setSel(p.id)} onKeyDown={e => e.key === 'Enter' && setSel(p.id)}><circle r="16" className="hit" /><circle r="6" />{spot && <text x={spot[0]} y={spot[1]} textAnchor={spot[2]}>{p.name.split(',')[0]}</text>}</g>; })}</svg>
     {chosen && <><h2>{chosen.name}</h2><ol className="events">{archive.facts.filter(f => f.placeId === sel).map(f => <Event key={f.id} f={f} go={go} who />)}</ol></>}
     <h2>All places</h2>{archive.places.length ? <ul className="rows">{archive.places.map(p => <li key={p.id}><div><button className="link" onClick={() => setSel(p.id)}>{p.name}</button><div className="muted">{count(p.id)} event{count(p.id) === 1 ? '' : 's'} · {Number.isFinite(p.lat) ? `coordinates: ${p.coordinateSource}` : 'no coordinates, so not on the map'}</div></div><Edit kind="places" record={p} /></li>)}</ul> : <Empty>No places yet.</Empty>}</section>;
 }

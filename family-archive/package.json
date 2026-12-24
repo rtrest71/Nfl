@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "vite build --logLevel warn && node server/index.mjs",
+    "snapshot": "vite build --logLevel warn && node server/snapshot.mjs",
     "check": "node server/check.mjs",
     "test": "node --test tests/*.test.mjs"
   },

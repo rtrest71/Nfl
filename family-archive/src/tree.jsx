@@ -43,7 +43,7 @@ export default function Tree({ go }) {
   const slots = openSlots(archive);
 
   return <section>
-    <header className="row between"><div><h1>{root.name}</h1><p className="muted">Ancestors, nearest generation at the center. Select a name to open its profile, or an empty space to add someone.</p></div>
+    <header className="row between"><div><h1>{root.name}</h1><p className="muted">Ancestors, nearest generation at the center. Select a name to open its profile{hidden ? '' : ', or an empty space to add someone'}.</p></div>
       <div className="row"><label>Center on <select value={rootId} onChange={e => setCenter(e.target.value)}>{archive.people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label>Generations <select value={depth} onChange={e => setDepth(+e.target.value)}>{[2, 3, 4, 5, 6].map(n => <option key={n}>{n}</option>)}</select></label></div></header>
     <ul className="legend" aria-label="Evidence grades">{Object.entries(GRADES).filter(([g]) => g !== 'Disproven').map(([g, x]) => <li key={g}><span className={`grade ${g}`}>{x.symbol} {g}</span></li>)}</ul>
@@ -54,9 +54,12 @@ export default function Tree({ go }) {
         const years = c.person && lifespan(archive, c.person.id);
         const curved = c.gen <= 3, length = curved ? rm * (c.a1 - c.a0) * Math.PI / 180 - 14 : h - 14, size = c.gen <= 2 ? 15 : c.gen === 3 ? 12.5 : c.gen === 4 ? 12 : c.gen === 5 ? 11 : 10;
         const words = label.split(' ');
-        const cut = Math.ceil(words.length / 2);
-        const lines = [...(c.person && words.length > (c.gen > 2 ? 1 : 2) && c.gen < 5 ? [words.slice(0, cut).join(' '), words.slice(cut).join(' ')] : [label]), ...(c.gen < 5 && years ? [years] : [])];
         const mark = c.link ? `${GRADES[c.link.grade].symbol} ` : c.child ? '+ ' : '';
+        // Keep given names together, unless that line would be cut off.
+        const longest = k => Math.max(mark.length + words.slice(0, k).join(' ').length, words.slice(k).join(' ').length);
+        const half = Math.ceil(words.length / 2);
+        const cut = longest(half) <= Math.floor(length / (size * 0.56)) ? half : words.slice(1).reduce((best, _, i) => longest(i + 1) < longest(best) ? i + 1 : best, half);
+        const lines = [...(c.person && words.length > (c.gen > 2 ? 1 : 2) && c.gen < 5 ? [words.slice(0, cut).join(' '), words.slice(cut).join(' ')] : [label]), ...(c.gen < 5 && years ? [years] : [])];
         const active = c.person || (c.child && !hidden);
         return <g key={key} className={`cell ${c.link?.grade || (c.child ? 'open' : 'void')}`} {...(active && { role: 'button', tabIndex: 0, 'aria-label': c.person ? `${relation(c.gen, c.index)}: ${label}, link ${c.link.grade}` : `Add the ${label.toLowerCase()}, through ${c.child.name}`,
           onClick: () => activate(c), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(c); } }, onMouseEnter: () => setFocus([c.gen, c.index]), onFocus: () => setFocus([c.gen, c.index]) })}>
