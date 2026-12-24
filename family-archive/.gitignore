@@ -1,0 +1,10 @@
+# PRIVATE: everything about the family stays on this computer.
+data/**
+!data/.gitkeep
+*.ged
+*.GED
+*.gedcom
+
+node_modules/
+dist/
+.tessdata/
