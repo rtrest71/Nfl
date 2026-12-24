@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { emptyArchive, validate, parentSlots, openSlots, redact, dateKey } from '../shared/model.js';
+import { emptyArchive, validate, lifespan, parentSlots, openSlots, redact, dateKey } from '../shared/model.js';
 import { importGedcom, decodeGedcom } from '../shared/gedcom.js';
 import { createApp } from '../server/app.mjs';
 
@@ -39,6 +39,9 @@ test('tree slots, open work and privacy', () => {
   assert.equal(dateKey('12 Mar 1890').sort, 18900312);
   assert.equal(dateKey('abt 1890').year, 1890);
   assert.equal(dateKey('unknown'), null);
+  assert.equal(lifespan(a, 'a'), 'b. 2000');
+  a.facts[0].date = 'Sep, 1940 or 1944';
+  assert.equal(lifespan(a, 'a'), 'b. c. 1940');
 });
 const GED = `0 HEAD\n1 CHAR UTF-8\n0 @S1@ SOUR\n1 TITL Parish book\n0 @I1@ INDI\n1 NAME Tést /One/\n1 SEX M\n1 BIRT\n2 DATE ABT 1850\n2 PLAC Testville\n3 MAP\n4 LATI S10.5\n4 LONG W68\n2 SOUR @S1@\n3 PAGE 4\n0 @I2@ INDI\n1 NAME Test /Two/\n1 NOTE first\n2 CONT second\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR`;
 test('GEDCOM arrives unresolved and living by default', () => {

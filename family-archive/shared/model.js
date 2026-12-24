@@ -145,7 +145,11 @@ export const factsOf = (a, id) => a.facts.filter(f => f.personIds.includes(id))
   .sort((x, y) => (dateKey(x.date)?.sort ?? Infinity) - (dateKey(y.date)?.sort ?? Infinity) || 0);
 export const placeName = (a, id) => byId(a.places, id)?.name || '';
 export function lifespan(a, id) {
-  const year = type => { const k = dateKey(a.facts.find(f => f.type === type && f.grade !== 'Disproven' && f.personIds.includes(id))?.date); return k?.year; };
+  const year = type => {
+    const date = a.facts.find(f => f.type === type && f.grade !== 'Disproven' && f.personIds.includes(id) && dateKey(f.date))?.date;
+    const vague = /\b(abt|about|around|circa|ca|c|est|cal|or|bef|before|aft|after|bet|between)\b|[~?]/i.test(date || '');
+    return date && `${vague ? 'c. ' : ''}${dateKey(date).year}`;
+  };
   const b = year('Birth'), d = year('Death');
   return b && d ? `${b} – ${d}` : b ? `b. ${b}` : d ? `d. ${d}` : '';
 }

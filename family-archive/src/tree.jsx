@@ -50,12 +50,12 @@ export default function Tree({ go }) {
     <div className="fan-wrap"><svg className="fan" viewBox={`${-R} ${-R} ${2 * R} ${R + bottom}`} role="group" aria-label={`Fan chart of the ancestors of ${root.name}`}>
       {cells.map(c => {
         const mid = (c.a0 + c.a1) / 2, rm = (c.r0 + c.r1) / 2, key = `${c.gen}-${c.index}`, h = c.r1 - c.r0;
-        const label = c.person ? c.person.name : c.child ? (c.gen > 3 ? (c.index % 2 ? 'Mother' : 'Father') : relation(c.gen, c.index)) : '';
+        const label = c.person ? c.person.name : c.child ? (c.gen > 2 ? (c.index % 2 ? 'Mother' : 'Father') : relation(c.gen, c.index)) : '';
         const years = c.person && lifespan(archive, c.person.id);
         const curved = c.gen <= 3, length = curved ? rm * (c.a1 - c.a0) * Math.PI / 180 - 14 : h - 14, size = c.gen <= 2 ? 15 : c.gen === 3 ? 12.5 : c.gen === 4 ? 12 : c.gen === 5 ? 11 : 10;
         const words = label.split(' ');
         const cut = Math.ceil(words.length / 2);
-        const lines = [...(c.person && words.length > 2 && c.gen < 5 ? [words.slice(0, cut).join(' '), words.slice(cut).join(' ')] : [label]), ...(c.gen < 5 && years ? [years] : [])];
+        const lines = [...(c.person && words.length > (c.gen > 2 ? 1 : 2) && c.gen < 5 ? [words.slice(0, cut).join(' '), words.slice(cut).join(' ')] : [label]), ...(c.gen < 5 && years ? [years] : [])];
         const mark = c.link ? `${GRADES[c.link.grade].symbol} ` : c.child ? '+ ' : '';
         const active = c.person || (c.child && !hidden);
         return <g key={key} className={`cell ${c.link?.grade || (c.child ? 'open' : 'void')}`} {...(active && { role: 'button', tabIndex: 0, 'aria-label': c.person ? `${relation(c.gen, c.index)}: ${label}, link ${c.link.grade}` : `Add the ${label.toLowerCase()}, through ${c.child.name}`,
